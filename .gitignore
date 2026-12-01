@@ -14,7 +14,12 @@ out/
 # Docs
 docs/
 
+agent/state.json
+agent/pending_approvals.json
+.env
+
 # Dotenv file
 .env
 .env.*
 !.env.example
+
