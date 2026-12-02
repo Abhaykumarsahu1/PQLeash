@@ -134,7 +134,7 @@ def settle_inflight(state):
         del state["inflight"][invoice_id]
 
 def main():
-    state = load_json(STATE_FILE, {"next_block": START_BLOCK, "inflight": {}})
+    state = load_json(STATE_FILE, {"next_block": START_BLOCK or w3.eth.block_number, "inflight": {}})
     print(f"PQLeash agent {acct.address} watching registry {registry.address}")
     while True:
         try:
