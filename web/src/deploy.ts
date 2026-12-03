@@ -25,7 +25,7 @@ async function preflight() {
   const bal = await provider.getBalance(account);
   const fee = await provider.getFeeData();
   const price = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
-  const worst = price * BLOB_GAS_LIMIT;
+  const worst = (price * BLOB_GAS_LIMIT * 3n) / 2n;
   return { signer, account, bal, worst, enough: bal >= worst };
 }
 

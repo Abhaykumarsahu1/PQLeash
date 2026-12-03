@@ -1,5 +1,5 @@
 import { formatUnits, getAddress, isAddress } from "ethers";
-import { CHAIN, CONFIG_ERROR, addrUrl } from "../config";
+import { CHAIN, CONFIG_ERROR, addrUrl, txUrl } from "../config";
 import { connect, errText, esc, passiveAccount, readSession, readWallet, short } from "../chain";
 import type { WalletInfo } from "../chain";
 import { forgeWallet } from "../deploy";
@@ -8,17 +8,29 @@ import { helperUp } from "../pq";
 import { lastWallet, loadWallets, patchWallet, saveWallet, setLast } from "../store";
 import { heroSvg } from "./hero";
 import type { HeroState } from "./hero";
+import { mountControls } from "./controls";
+import type { Tab } from "./controls";
+import { mountInvoices } from "./invoices";
+import { mountDesk } from "./desk";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
-const S = { account: "", owner: "", helper: false, wallet: "" };
+const S = { account: "", owner: "", helper: false, wallet: "", info: null as WalletInfo | null, tab: "leash" as Tab };
 
-function tick(msg: string, kind: "info" | "ok" | "err" = "info") {
+function tick(msg: string, kind: "info" | "ok" | "err" = "info", tx?: string) {
   const t = $("#ticker");
   t.className = kind;
   t.textContent = msg;
+  if (tx) {
+    const a = document.createElement("a");
+    a.href = txUrl(tx);
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "view transaction ↗";
+    t.appendChild(a);
+  }
 }
 
-const NAV = [["01", "Leash", true], ["02", "Invoices", false], ["03", "Desk", false], ["04", "Ledger", false]] as const;
+const NAV = [["01", "Leash", "leash"], ["02", "Invoices", "invoices"], ["03", "Desk", "desk"], ["04", "Ledger", ""]] as const;
 
 export function mountApp() {
   const app = $("#app");
@@ -30,8 +42,7 @@ export function mountApp() {
   <div class="app">
     <aside class="rail">
       <div class="mark" title="PQLeash">PQ</div>
-      <nav>${NAV.map(([n, l, on]) =>
-        `<button class="nav${on ? " on" : ""}" ${on ? "" : `disabled title="Coming in the next stage"`}><i>${n}</i>${l}</button>`).join("")}</nav>
+      <nav>${NAV.map(([n, l, t]) => `<button class="nav" data-tab="${t}" ${t ? "" : `disabled title="Coming in the next stage"`}><i>${n}</i>${l}</button>`).join("")}</nav>
       <div class="rail-foot">${esc(CHAIN.name)}</div>
     </aside>
     <main class="stage">
@@ -47,11 +58,35 @@ export function mountApp() {
   </div>`;
 
   $("#cAcct").onclick = onConnect;
+  document.querySelectorAll<HTMLButtonElement>(".nav[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab as Tab)));
   S.wallet = loadWallets().some((w) => w.wallet === lastWallet()) ? lastWallet() : "";
-  S.wallet ? showLeash() : showDoor();
+  show();
   paintHelper();
   passiveAccount().then((a) => { S.account = a; paintAccount(); });
   setInterval(() => { paintHelper(); refresh(); }, 12000);
+}
+
+const ctxFor = () => ({ wallet: () => S.wallet, info: () => S.info, tick, refresh, go });
+
+function go(t: Tab) { S.tab = t; show(); }
+
+function show() {
+  document.querySelectorAll<HTMLElement>(".nav[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab && !!S.wallet));
+  if (!S.wallet) return showDoor();
+  if (S.tab === "invoices") return showInvoices();
+  if (S.tab === "desk") return showDesk();
+  showLeash();
+}
+
+function showInvoices() {
+  $("#view").innerHTML = `<div id="invoices"></div>`;
+  mountInvoices($("#invoices"), ctxFor());
+  void refresh();
+}
+
+function showDesk() {
+  $("#view").innerHTML = `<div id="desk"></div>`;
+  mountDesk($("#desk"), ctxFor());
 }
 
 async function paintHelper() {
@@ -96,8 +131,8 @@ function showDoor() {
     <div class="door-grid">
       <article class="card">
         <h2>Forge a new wallet</h2>
-        <ol class="locks">${STEPS.map(([id, t, d]) =>
-          `<li id="lk-${id}" class="lk"><span class="lock">${STEPS.findIndex((s) => s[0] === id) + 1}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol>
+        <ol class="locks">${STEPS.map(([id, t, d], i) =>
+          `<li id="lk-${id}" class="lk"><span class="lock">${i + 1}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol>
         <button class="btn primary" id="forgeBtn">Forge wallet</button>
       </article>
       <article class="card">
@@ -128,7 +163,7 @@ async function onForge() {
     tick("Wallet forged and verified on-chain.", "ok");
     S.wallet = addr;
     setLast(addr);
-    showLeash();
+    go("leash");
   } catch (e) {
     tick(errText(e), "err");
     btn.textContent = "Retry";
@@ -145,7 +180,7 @@ async function openWallet(raw: string) {
     if (!known) saveWallet({ wallet: addr, owner: w.owner, blob: w.pkBlob, keyId: "", deployBlock: 0, agents: [], keyAt: 0 });
     S.wallet = addr;
     setLast(addr);
-    showLeash();
+    go("leash");
   } catch (e) { tick("Could not open it: " + errText(e), "err"); }
 }
 
@@ -162,6 +197,7 @@ function showLeash() {
       <div class="stat"><span>PQ KEY</span><b id="stKey">…</b></div>
       <div class="stat"><span>OWNER</span><b id="stOwner">…</b></div>
     </div>
+    <div id="controls"></div>
     <div class="card addr">
       <div><small>WALLET</small><code id="stWallet"></code></div>
       <div class="row">
@@ -188,6 +224,7 @@ function showLeash() {
     tick("Agent tracked.", "ok");
     refresh();
   };
+  mountControls($("#controls"), ctxFor());
   refresh();
 }
 
@@ -199,12 +236,14 @@ const amount = (v: bigint, dec: number) => Number(formatUnits(v, dec));
 
 async function refresh() {
   if (!S.wallet) return;
-  const view = document.querySelector(".hero-svg");
-  if (!view) return;
   try {
     const w: WalletInfo = await readWallet(S.wallet);
     S.owner = w.owner;
+    S.info = w;
     paintAccount();
+    const view = document.querySelector(".hero-svg");
+    if (!view) { window.dispatchEvent(new Event("pqleash:refreshed")); return; }
+
     const saved = loadWallets().find((x) => x.wallet.toLowerCase() === S.wallet.toLowerCase());
     const agent = saved?.agents[0] ?? "";
 
@@ -230,5 +269,6 @@ async function refresh() {
     $("#stNonce").textContent = w.nonce.toString();
     $("#stKey").textContent = short(w.pkBlob);
     $("#stOwner").textContent = short(w.owner);
+    window.dispatchEvent(new Event("pqleash:refreshed"));
   } catch (e) { tick("Could not read the wallet: " + errText(e), "err"); }
 }

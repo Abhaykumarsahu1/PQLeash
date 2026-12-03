@@ -7,6 +7,7 @@ export interface Saved {
   keyId: string;
   deployBlock: number;
   agents: string[];
+  payees?: string[];
   keyAt: number;
 }
 export interface Infra { token: string; registry: string }
@@ -14,6 +15,7 @@ export interface Infra { token: string; registry: string }
 const WK = `pqleash.wallets.${CHAIN.idHex}`;
 const IK = `pqleash.infra.${CHAIN.idHex}`;
 const LK = `pqleash.last.${CHAIN.idHex}`;
+const GK = `pqleash.gas.${CHAIN.idHex}`;
 
 function read<T>(k: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(k) ?? "") as T; } catch { return fallback; }
@@ -42,3 +44,6 @@ export const saveInfra = (i: Infra) => write(IK, i);
 
 export const lastWallet = () => read<string>(LK, "");
 export const setLast = (a: string) => write(LK, a);
+
+export const loadGas = (): Record<string, number> => read<Record<string, number>>(GK, {});
+export function logGas(method: string, gas: bigint) { write(GK, { ...loadGas(), [method]: Number(gas) }); }
