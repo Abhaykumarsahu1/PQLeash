@@ -13,6 +13,7 @@ import type { Tab } from "./controls";
 import { mountInvoices } from "./invoices";
 import { mountDesk } from "./desk";
 import { mountLedger } from "./ledger";
+import { mountLab } from "./lab";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const S = { account: "", owner: "", helper: false, wallet: "", info: null as WalletInfo | null, tab: "leash" as Tab };
@@ -31,7 +32,7 @@ function tick(msg: string, kind: "info" | "ok" | "err" = "info", tx?: string) {
   }
 }
 
-const NAV = [["01", "Leash", "leash"], ["02", "Invoices", "invoices"], ["03", "Desk", "desk"], ["04", "Ledger", "ledger"]] as const;
+const NAV = [["01", "Leash", "leash"], ["02", "Invoices", "invoices"], ["03", "Desk", "desk"], ["04", "Ledger", "ledger"], ["05", "Lab", "lab"]] as const;
 
 export function mountApp() {
   const app = $("#app");
@@ -77,6 +78,7 @@ function show() {
   if (S.tab === "invoices") return showInvoices();
   if (S.tab === "desk") return showDesk();
   if (S.tab === "ledger") return showLedger();
+  if (S.tab === "lab") return showLab();
   showLeash();
 }
 
@@ -94,6 +96,12 @@ function showDesk() {
 function showLedger() {
   $("#view").innerHTML = `<div id="ledger"></div>`;
   mountLedger($("#ledger"), ctxFor());
+  void refresh();
+}
+
+function showLab() {
+  $("#view").innerHTML = `<div id="lab"></div>`;
+  mountLab($("#lab"), ctxFor());
   void refresh();
 }
 

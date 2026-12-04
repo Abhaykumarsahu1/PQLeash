@@ -7,8 +7,8 @@ import { amt, dur, eq } from "./controls";
 import type { Ctx } from "./controls";
 import { duoCtl, duoHtml, duoReset } from "./duo";
 
-type Lane = "you" | "agent" | "paid" | "closed";
-interface Row {
+export type Lane = "you" | "agent" | "paid" | "closed";
+export interface Row {
   id: number; merchant: string; payee: string; amount: bigint; expiry: number;
   status: number; paidBy: string; lane: Lane; why: string[];
 }
@@ -16,7 +16,7 @@ interface Row {
 let off: (() => void) | null = null;
 let busy = false;
 
-async function loadBoard(wallet: string, info: WalletInfo, agent: string): Promise<{ rows: Row[]; payable: number | null }> {
+export async function loadBoard(wallet: string, info: WalletInfo, agent: string): Promise<{ rows: Row[]; payable: number | null }> {
   const reg = new Contract(info.registry, ARTIFACTS.registry.abi, ro);
   const w = new Contract(wallet, ARTIFACTS.wallet.abi, ro);
   const next = Number(await reg.nextId());

@@ -7,7 +7,7 @@ import type { DuoFn } from "../actions";
 import { loadWallets, patchWallet } from "../store";
 import { duoCtl, duoHtml, duoReset as duoClear } from "./duo";
 
-export type Tab = "leash" | "invoices" | "desk" | "ledger";
+export type Tab = "leash" | "invoices" | "desk" | "ledger" | "lab";
 
 export interface Ctx {
   wallet(): string;
