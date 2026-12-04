@@ -239,3 +239,27 @@ label { display: block; font: 700 10.5px var(--mono); letter-spacing: 0.12em; co
   .cr-n { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .dl.active .dl-ic { animation: none; } }
+
+.ledger-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ledger-head h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+.legend { font: 400 12px var(--mono); color: var(--ink2); margin: 8px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lg { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--white); margin-left: 8px; }
+.lg.agent { background: var(--lime); }
+.lg.pq { background: var(--violet); }
+.lg.cut { background: var(--coral); }
+.filters { display: flex; gap: 10px; margin: 18px 0 8px; flex-wrap: wrap; }
+.fchip { font: 700 12px var(--mono); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px; background: var(--white); cursor: pointer; color: var(--ink); }
+.fchip.on { background: var(--ink); color: var(--paper); }
+.tl { position: relative; margin: 16px 0 0 10px; padding-left: 34px; border-left: 4px solid var(--ink); }
+.tl-item { position: relative; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 16px; margin: 0 0 16px; box-shadow: 4px 4px 0 var(--ink); }
+.tl-dot { position: absolute; left: -46px; top: 16px; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); background: var(--white); }
+.tl-item.agent { box-shadow: 4px 4px 0 var(--lime); }
+.tl-item.agent .tl-dot, .tl-item.ok .tl-dot { background: var(--lime); }
+.tl-item.pq { box-shadow: 4px 4px 0 var(--violet); }
+.tl-item.pq .tl-dot { background: var(--violet); }
+.tl-item.cut { box-shadow: 4px 4px 0 var(--coral); }
+.tl-item.cut .tl-dot { background: var(--coral); }
+.tl-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.tl-top span { font: 400 11.5px var(--mono); color: var(--ink2); }
+.tl-detail { font-size: 14px; margin: 4px 0 6px; color: var(--ink2); }
+.tl-item a { font: 700 12px var(--mono); color: var(--ink); }

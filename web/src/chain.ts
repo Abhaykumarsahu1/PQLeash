@@ -15,9 +15,35 @@ export const errText = (e: any): string =>
     ? "You rejected the request in your wallet."
     : e?.shortMessage ?? e?.message ?? String(e);
 
-export async function connect() {
+const found: { rdns: string; provider: any }[] = [];
+let listening = false;
+let chosen: any = null;
+
+function listen() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener("eip6963:announceProvider", (e: any) => {
+    const d = e.detail;
+    if (d?.info?.rdns && !found.some((f) => f.rdns === d.info.rdns)) found.push({ rdns: d.info.rdns, provider: d.provider });
+  });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+}
+
+export async function pickProvider(): Promise<any> {
+  if (chosen) return chosen;
+  listen();
+  await new Promise((r) => setTimeout(r, 200));
+  const mm = found.find((f) => f.rdns === "io.metamask");
+  if (mm) { chosen = mm.provider; return chosen; }
   const eth = (window as any).ethereum;
-  if (!eth) throw new Error("MetaMask not found. Install it and reload.");
+  const legacy = (eth?.providers ?? []).find((p: any) => p.isMetaMask && !p.isPhantom && !p.isBraveWallet);
+  chosen = legacy ?? eth ?? null;
+  return chosen;
+}
+
+export async function connect() {
+  const eth = await pickProvider();
+  if (!eth) throw new Error("No wallet found. Install MetaMask and reload.");
   await new BrowserProvider(eth).send("eth_requestAccounts", []);
   try {
     await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.idHex }] });
@@ -40,7 +66,7 @@ export async function connect() {
 }
 
 export async function passiveAccount(): Promise<string> {
-  const eth = (window as any).ethereum;
+  const eth = await pickProvider();
   if (!eth) return "";
   try {
     const a: string[] = await eth.request({ method: "eth_accounts" });
