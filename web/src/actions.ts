@@ -19,7 +19,7 @@ async function until<T>(read: () => Promise<T>, ok: (v: T) => boolean): Promise<
   return v;
 }
 
-async function asOwner(wallet: string) {
+export async function asOwner(wallet: string) {
   const { provider, signer, account } = await connect();
   const c = new Contract(wallet, ARTIFACTS.wallet.abi, signer);
   const owner: string = await c.ecdsaSigner();
@@ -29,7 +29,7 @@ async function asOwner(wallet: string) {
   return { provider, signer, c };
 }
 
-async function signBoth(signer: Signer, blob: string, digest: string, duo: DuoFn) {
+export async function signBoth(signer: Signer, blob: string, digest: string, duo: DuoFn) {
   duo("ecdsa", "active", "sign in wallet");
   let sigE: string;
   try { sigE = await signer.signMessage(getBytes(digest)); }

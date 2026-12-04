@@ -16,6 +16,7 @@ const WK = `pqleash.wallets.${CHAIN.idHex}`;
 const IK = `pqleash.infra.${CHAIN.idHex}`;
 const LK = `pqleash.last.${CHAIN.idHex}`;
 const GK = `pqleash.gas.${CHAIN.idHex}`;
+const LB = `pqleash.lab.${CHAIN.idHex}`;
 
 function read<T>(k: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(k) ?? "") as T; } catch { return fallback; }
@@ -47,3 +48,13 @@ export const setLast = (a: string) => write(LK, a);
 
 export const loadGas = (): Record<string, number> => read<Record<string, number>>(GK, {});
 export function logGas(method: string, gas: bigint) { write(GK, { ...loadGas(), [method]: Number(gas) }); }
+
+export function loadLab<T>(wallet: string): Record<string, T> {
+  const all = read<Record<string, Record<string, T>>>(LB, {});
+  return all[wallet.toLowerCase()] ?? {};
+}
+export function saveLab<T>(wallet: string, v: Record<string, T>) {
+  const all = read<Record<string, Record<string, T>>>(LB, {});
+  all[wallet.toLowerCase()] = v;
+  write(LB, all);
+}
