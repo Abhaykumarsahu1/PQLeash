@@ -105,6 +105,7 @@ export function mountInvoices(root: HTMLElement, ctx: Ctx) {
       ["Agent pays an invoice", "agent key only", agentGas, false, "estimate"],
       ["You approve a payment", "wallet + post-quantum", g.approveAndPay ?? null, true, "measured"],
       ["Authorise an agent", "wallet + post-quantum", g.setAgent ?? null, true, "measured"],
+            ["Withdraw from the vault", "wallet + post-quantum", g.executeTransaction ?? null, true, "measured"],
       ["Allow a merchant", "wallet + post-quantum", g.allowPayee ?? null, true, "measured"],
       ["Revoke an agent", "wallet only", g.revokeAgent ?? null, false, "measured"],
       ["Remove a merchant", "wallet only", g.disallowPayee ?? null, false, "measured"],

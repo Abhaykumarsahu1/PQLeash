@@ -6,6 +6,8 @@ import { allowPayee, disallowPayee, fundVault, grantAgent, revokeAgent } from ".
 import type { DuoFn } from "../actions";
 import { loadWallets, patchWallet } from "../store";
 import { duoCtl, duoHtml, duoReset as duoClear } from "./duo";
+import { saveAgentKey } from "../agentvault";
+import { askNewPass } from "./pqdialogs";
 
 export type Tab = "leash" | "invoices" | "desk" | "ledger" | "lab";
 
@@ -82,13 +84,22 @@ export function mountControls(root: HTMLElement, ctx: Ctx) {
   const duoFn = (p: string): DuoFn => duoCtl(root, p);
   const duoReset = (p: string) => duoClear(root, p);
 
-  q("#gGen").onclick = () => {
+   q("#gGen").onclick = () => {
     const k = Wallet.createRandom();
     q<HTMLInputElement>("#gAgent").value = k.address;
     const box = q("#gKey");
     box.classList.remove("hidden");
-    box.innerHTML = `<b>Agent key, shown once.</b> Copy it into the agent's environment as <code>AGENT_PK</code>. It holds no funds and can only act inside the limits above. Send it a little ${esc(CHAIN.currency)} for gas.<code class="pk">${k.privateKey}</code><button class="btn small" id="gCopy">Copy key</button>`;
+    box.innerHTML = `<b>Agent key, shown once.</b> Keep it in this browser to run the agent from the Desk tab, or copy it for the Python agent (<code>AGENT_PK</code>). It holds no funds and can only act inside the limits above. Send it a little ${esc(CHAIN.currency)} for gas.<code class="pk">${k.privateKey}</code><div class="row"><button class="btn small primary" id="gKeep">Keep in this browser (encrypted)</button><button class="btn small" id="gCopy">Copy key</button></div>`;
     q("#gCopy").onclick = () => navigator.clipboard?.writeText(k.privateKey);
+    q("#gKeep").onclick = async () => {
+      const pass = await askNewPass("Keep this agent in the browser", "Choose a passphrase that locks the agent's key on this device.");
+      if (pass === null) return;
+      try {
+        await saveAgentKey(k.address, k.privateKey, pass);
+        (q("#gKeep") as HTMLButtonElement).disabled = true;
+        ctx.tick("Agent key saved in this browser, encrypted.", "ok");
+      } catch (e) { ctx.tick(errText(e), "err"); }
+    };
   };
 
   q("#gGo").onclick = async () => {
