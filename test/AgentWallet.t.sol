@@ -295,4 +295,19 @@ contract AgentWalletTest is Test {
         vm.expectRevert(SmartWallet.InvalidECDSASignature.selector);
         w.allowPayee(evil, e, m);
     }
+
+        function test_owner_withdraws_tokens_with_two_signatures() public {
+        bytes memory data = abi.encodeCall(IERC20.transfer, (stranger, 10e6));
+        bytes32 d = keccak256(abi.encode(block.chainid, address(w), w.nonce(), address(token), uint256(0), data));
+        (bytes memory e, bytes memory m) = _sign(d);
+        w.executeTransaction(address(token), 0, data, e, m);
+        assertEq(token.balanceOf(stranger), 10e6);
+    }
+
+    function test_agent_cannot_withdraw() public {
+        bytes memory data = abi.encodeCall(IERC20.transfer, (agent, 10e6));
+        vm.expectRevert(SmartWallet.InvalidECDSASignature.selector);
+        vm.prank(agent);
+        w.executeTransaction(address(token), 0, data, hex"1234", "");
+    }
 }
