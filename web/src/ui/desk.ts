@@ -58,11 +58,11 @@ python3 agent/payment_agent.py`;
       const kind = b.dataset.p;
       if (kind === "stranger") {
         put("dPayee", Wallet.createRandom().address);
-        put("dAmt", "45");
+        put("dAmt", "0.3");
         put("dRef", "stranger-bill");
       } else {
         put("dPayee", saved?.payees?.[0] ?? (await passiveAccount()));
-        put("dAmt", kind === "big" ? "300" : "12");
+        put("dAmt", kind === "big" ? "1.5" : "0.5");
         put("dRef", kind === "big" ? "big-bill" : "normal-bill");
       }
     };
