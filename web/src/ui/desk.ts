@@ -22,7 +22,7 @@ export function mountDesk(root: HTMLElement, ctx: Ctx) {
       <label>Pay to (merchant address)</label>
       <input id="dPayee" placeholder="0x…" />
       <div class="trio">
-        <div><label>Amount</label><input id="dAmt" value="12" inputmode="decimal" /></div>
+        <div><label>Amount</label><input id="dAmt" value="0.5" inputmode="decimal" /></div>
         <div><label>Valid (hours)</label><input id="dHours" value="24" inputmode="numeric" /></div>
         <div><label>Reference</label><input id="dRef" placeholder="order-1" /></div>
       </div>

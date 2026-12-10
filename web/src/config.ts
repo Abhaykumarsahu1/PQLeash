@@ -14,7 +14,8 @@ export const ENV_TOKEN = env.VITE_TOKEN ?? "";
 export const ENV_REGISTRY = env.VITE_REGISTRY ?? "";
 
 export const BLOB_SIZE = 20545;
-export const BLOB_GAS_LIMIT = 34_000_000n;
+export const BLOB_GAS_LIMIT = BigInt(env.VITE_BLOB_GAS_LIMIT || "34000000");
+export const WALLET_GAS_LIMIT = BigInt(env.VITE_WALLET_GAS_LIMIT || "20000000");
 export const HYBRID_GAS_LIMIT = 3_000_000n;
 
 export const CONFIG_ERROR = CHAIN.rpc
@@ -23,3 +24,4 @@ export const CONFIG_ERROR = CHAIN.rpc
 
 export const txUrl = (h: string) => `${CHAIN.explorer}/tx/${h}`;
 export const addrUrl = (a: string) => `${CHAIN.explorer}/address/${a}`;
+export const LEGACY_TX = env.VITE_LEGACY_TX === "1";

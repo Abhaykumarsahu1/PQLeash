@@ -23,3 +23,6 @@ agent/pending_approvals.json
 .env.*
 !.env.example
 
+
+__pycache__/
+*.pyc

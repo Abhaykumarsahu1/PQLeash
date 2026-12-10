@@ -6,13 +6,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "helper": "cd ../agent && ${PQ_PYTHON:-python3} pq_service.py",
+    "dev:all": "concurrently -k -n helper,ui -c yellow,cyan \"npm:helper\" \"npm:dev\"",
+    "start": "npm run dev"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
+    "@noble/post-quantum": "^0.7.1",
+    "@scure/bip39": "^2.4.0",
     "ethers": "^6.17.0"
   }
 }

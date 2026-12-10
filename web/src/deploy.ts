@@ -1,8 +1,8 @@
 import { Contract, ContractFactory, formatEther } from "ethers";
 import type { Signer } from "ethers";
-import { BLOB_GAS_LIMIT, CHAIN, VERIFIER } from "./config";
+import { BLOB_GAS_LIMIT, CHAIN, VERIFIER, WALLET_GAS_LIMIT } from "./config";
 import { ARTIFACTS, connect } from "./chain";
-import { bind, blobInitCode, helperUp, newKey } from "./pq";
+import { bind, blobInitCode, newKey } from "./pq";
 import { loadInfra, saveInfra, saveWallet } from "./store";
 import type { Infra } from "./store";
 
@@ -78,9 +78,7 @@ export async function forgeWallet(h: Hooks): Promise<string> {
     if (!pf.enough) {
       throw new Error(`Not enough ${CHAIN.currency} on ${pf.account}. Key registration can cost up to ${formatEther(pf.worst)}; you have ${formatEther(pf.bal)}.`);
     }
-    if (!(await helperUp())) {
-      throw new Error("The ML-DSA helper is offline. Start it: cd ~/aetherpq-wallet/agent && python3 pq_service.py");
-    }
+   
     ctx.signer = pf.signer;
     ctx.account = pf.account;
   });
@@ -88,7 +86,7 @@ export async function forgeWallet(h: Hooks): Promise<string> {
   await run("infra", async () => { ctx.infra = await ensureInfra(ctx.signer!, h.say); });
 
   await run("key", async () => {
-    h.say("Generating a post-quantum key in the helper...");
+    h.say("Making your post-quantum key in this browser…");
     ctx.key = await newKey();
   });
 
@@ -103,7 +101,7 @@ export async function forgeWallet(h: Hooks): Promise<string> {
     h.say(`Deploying the wallet. Your ${short0(ctx.account!)} becomes the ECDSA owner. Confirm in your wallet...`);
     const d = await deploy(
       ARTIFACTS.wallet, ctx.signer!,
-      [ctx.account, VERIFIER, ctx.blob, ctx.infra!.token, ctx.infra!.registry], 20_000_000n,
+      [ctx.account, VERIFIER, ctx.blob, ctx.infra!.token, ctx.infra!.registry], WALLET_GAS_LIMIT,
     );
     h.say("Reading the wallet back from the chain...");
     const c = new Contract(d.address, ARTIFACTS.wallet.abi, ctx.signer!.provider!);

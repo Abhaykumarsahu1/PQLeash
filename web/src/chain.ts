@@ -2,7 +2,7 @@ import { BrowserProvider, Contract, JsonRpcProvider } from "ethers";
 import walletArt from "./contracts/AgentWallet.json";
 import registryArt from "./contracts/InvoiceRegistry.json";
 import tokenArt from "./contracts/MockERC20.json";
-import { CHAIN } from "./config";
+import { CHAIN, LEGACY_TX } from "./config";
 
 export const ARTIFACTS = { wallet: walletArt, registry: registryArt, token: tokenArt };
 export const ro = new JsonRpcProvider(CHAIN.rpc);
@@ -15,35 +15,53 @@ export const errText = (e: any): string =>
     ? "You rejected the request in your wallet."
     : e?.shortMessage ?? e?.message ?? String(e);
 
-const found: { rdns: string; provider: any }[] = [];
+/* ---------- wallet discovery and selection ---------- */
+
+export interface WalletOption { rdns: string; name: string; icon: string; provider: any }
+
+const wallets: WalletOption[] = [];
 let listening = false;
 let chosen: any = null;
+let picker: (() => Promise<any>) | null = null;
 
 function listen() {
   if (listening) return;
   listening = true;
   window.addEventListener("eip6963:announceProvider", (e: any) => {
     const d = e.detail;
-    if (d?.info?.rdns && !found.some((f) => f.rdns === d.info.rdns)) found.push({ rdns: d.info.rdns, provider: d.provider });
+    if (d?.info?.rdns && !wallets.some((w) => w.rdns === d.info.rdns)) {
+      wallets.push({ rdns: d.info.rdns, name: String(d.info.name ?? d.info.rdns), icon: String(d.info.icon ?? ""), provider: d.provider });
+    }
   });
   window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
+if (typeof window !== "undefined") listen();
 
-export async function pickProvider(): Promise<any> {
-  if (chosen) return chosen;
+export async function listWallets(): Promise<WalletOption[]> {
   listen();
-  await new Promise((r) => setTimeout(r, 200));
-  const mm = found.find((f) => f.rdns === "io.metamask");
-  if (mm) { chosen = mm.provider; return chosen; }
+  await new Promise((r) => setTimeout(r, 250));
+  const out = [...wallets];
   const eth = (window as any).ethereum;
-  const legacy = (eth?.providers ?? []).find((p: any) => p.isMetaMask && !p.isPhantom && !p.isBraveWallet);
-  chosen = legacy ?? eth ?? null;
+  if (!out.length && eth) out.push({ rdns: "legacy", name: "Browser wallet", icon: "", provider: eth });
+  return out;
+}
+
+export const setChosen = (p: any) => { chosen = p; };
+export const peekProvider = (): any => chosen;
+export const setWalletPicker = (fn: () => Promise<any>) => { picker = fn; };
+
+async function pickProvider(): Promise<any> {
+  if (chosen) return chosen;
+  if (picker) { chosen = await picker(); return chosen; }
+  chosen = (window as any).ethereum ?? null;
   return chosen;
 }
 
+/* ---------- connect ---------- */
+
 export async function connect() {
   const eth = await pickProvider();
-  if (!eth) throw new Error("No wallet found. Install MetaMask and reload.");
+  if (!eth) throw new Error("No wallet selected. Press Connect wallet (top right) and choose one.");
   await new BrowserProvider(eth).send("eth_requestAccounts", []);
   try {
     await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.idHex }] });
@@ -62,17 +80,28 @@ export async function connect() {
   }
   const provider = new BrowserProvider(eth);
   const signer = await provider.getSigner();
-  return { provider, signer, account: await signer.getAddress() };
+    if (LEGACY_TX) {
+    const send = signer.sendTransaction.bind(signer);
+    signer.sendTransaction = async (tx) => {
+      const fee = await provider.getFeeData();
+      return send({ ...tx, type: 0, gasPrice: fee.gasPrice ?? 1_000_000_000n, maxFeePerGas: undefined, maxPriorityFeePerGas: undefined });
+    };
+  }
+  const account = await signer.getAddress();
+  window.dispatchEvent(new CustomEvent("pqleash:account", { detail: account }));
+  return { provider, signer, account };
 }
 
 export async function passiveAccount(): Promise<string> {
-  const eth = await pickProvider();
+  const eth = peekProvider();
   if (!eth) return "";
   try {
     const a: string[] = await eth.request({ method: "eth_accounts" });
     return a[0] ?? "";
   } catch { return ""; }
 }
+
+/* ---------- reading the wallet ---------- */
 
 export interface WalletInfo {
   owner: string; nonce: bigint; pkBlob: string; token: string; registry: string;

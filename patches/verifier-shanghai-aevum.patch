@@ -1,0 +1,52 @@
+diff --git a/src/FastKeccak170.sol b/src/FastKeccak170.sol
+index 58dd64b..30dafcb 100644
+--- a/src/FastKeccak170.sol
++++ b/src/FastKeccak170.sol
+@@ -222,7 +222,18 @@ function shake256Fast170(bytes memory input, uint256 outLen, address helper)
+         bytes memory last = new bytes(136); // zeroed
+         assembly ("memory-safe") {
+             let dst := add(last, 32)
+-            mcopy(dst, ptr, rem)
++            // Shanghai-safe replacement for mcopy(dst, ptr, rem), rem < 136: whole words first,
++            // then a masked tail so no byte past rem is written (the padding after rem must stay
++            // zero). The tail store reaches at most dst + 160, inside the buffer allocated for `last`.
++            let cpWords := and(rem, not(31))
++            for { let cpIdx := 0 } lt(cpIdx, cpWords) { cpIdx := add(cpIdx, 32) } {
++                mstore(add(dst, cpIdx), mload(add(ptr, cpIdx)))
++            }
++            let cpTail := sub(rem, cpWords)
++            if cpTail {
++                let cpMask := not(shr(mul(cpTail, 8), not(0)))
++                mstore(add(dst, cpWords), and(mload(add(ptr, cpWords)), cpMask))
++            }
+             mstore8(add(dst, rem), 0x1f)
+             // byte 135 is the least significant byte of the word at offset 104
+             mstore(add(dst, 104), xor(mload(add(dst, 104)), 0x80))
+diff --git a/src/MLDSA44Verifier.sol b/src/MLDSA44Verifier.sol
+index 53820f1..4921d9d 100644
+--- a/src/MLDSA44Verifier.sol
++++ b/src/MLDSA44Verifier.sol
+@@ -46,7 +46,7 @@ contract MLDSA44Verifier is IMLDSAVerifier {
+     ///      absorbs the cold-account charge the following STATICCALLs would
+     ///      otherwise pay.
+     bytes32 private constant F1600_CODEHASH =
+-        0x4afb4435879cdf8e50474c7aab2bc3a679caed432550ad6dba64f509309a817b;
++        0xc1a5f54820d10041b4a7692ba68eccfbd91e3b878e498db936a92c816bab8d5a;
+ 
+     /// @dev Address of the Keccak-f[1600] permutation helper (raw runtime code,
+     ///      deployed separately; see helpers/f1600_170.hex).
+@@ -202,8 +202,12 @@ contract MLDSA44Verifier is IMLDSAVerifier {
+             fin := mload(0x40)
+             mstore(fin, 832)
+             mstore(0x40, add(fin, 0x360))
+-            mcopy(add(fin, 32), add(mu, 32), 64)
+-            mcopy(add(fin, 96), add(w1, 32), 768)
++            // Shanghai-safe copies (Aevum has no MCOPY). fin is freshly allocated, so no overlap.
++            mstore(add(fin, 32), mload(add(mu, 32)))
++            mstore(add(fin, 64), mload(add(mu, 64)))
++            for { let cpOff := 0 } lt(cpOff, 768) { cpOff := add(cpOff, 32) } {
++                mstore(add(add(fin, 96), cpOff), mload(add(add(w1, 32), cpOff)))
++            }
+         }
+         bytes memory ct2 = shake256Batch170(fin, 32, F1600);
+         assembly ("memory-safe") {

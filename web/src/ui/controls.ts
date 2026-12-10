@@ -47,8 +47,8 @@ export function mountControls(root: HTMLElement, ctx: Ctx) {
       <div class="row"><input id="gAgent" placeholder="0x… or press Generate" /><button class="btn small" id="gGen">Generate</button></div>
       <div id="gKey" class="keybox hidden"></div>
       <div class="trio">
-        <div><label>Per payment ≤</label><input id="gPer" value="50" inputmode="decimal" /></div>
-        <div><label>Per day ≤</label><input id="gDay" value="100" inputmode="decimal" /></div>
+        <div><label>Per payment ≤</label><input id="gPer" value="1" inputmode="decimal" /></div>
+        <div><label>Per day ≤</label><input id="gDay" value="2" inputmode="decimal" /></div>
         <div><label>Valid (days)</label><input id="gDays" value="7" inputmode="numeric" /></div>
       </div>
       ${duoHtml("g")}
@@ -73,7 +73,7 @@ export function mountControls(root: HTMLElement, ctx: Ctx) {
       <h2>Fund the vault</h2>
       <p class="muted">The agent spends from this balance. Removing money later needs both of your keys.</p>
       <label>Amount</label>
-      <input id="fAmt" value="1000" inputmode="decimal" />
+      <input id="fAmt" value="4" inputmode="decimal" />
       <div class="row"><button class="btn primary" id="fMint">Mint test tokens</button><button class="btn" id="fSend">Deposit from my account</button></div>
       <p class="muted">Mint only works on the test token. With a real stablecoin, use Deposit.</p>
     </article>

@@ -156,3 +156,26 @@ export async function issueInvoice(registry: string, payee: string, token: strin
   }
   return { id, hash: rc.hash as string };
 }
+
+export async function withdraw(wallet: string, to: string, amount: bigint, token: string | null, duo: DuoFn) {
+  const { provider, signer, c } = await asOwner(wallet);
+  let target = to, value = amount, data = "0x";
+  if (token) {
+    const tok = new Contract(token, ARTIFACTS.token.abi, provider);
+    if ((await tok.balanceOf(wallet)) < amount) throw new Error("The vault holds less than that.");
+    target = token;
+    value = 0n;
+    data = new Interface(ARTIFACTS.token.abi).encodeFunctionData("transfer", [to, amount]);
+  } else if ((await provider.getBalance(wallet)) < amount) {
+    throw new Error("The vault holds less than that.");
+  }
+
+  const [nonce, blob, net] = await Promise.all([c.nonce(), c.pkBlob(), provider.getNetwork()]);
+  const digest = keccak256(coder.encode(
+    ["uint256", "address", "uint256", "address", "uint256", "bytes"],
+    [net.chainId, wallet, nonce, target, value, data]));
+  const { sigE, sigM } = await signBoth(signer, blob, digest, duo);
+  const r = await sendTx(c, "executeTransaction", [target, value, data, sigE, sigM], duo, HYBRID_GAS_LIMIT);
+  await until(() => c.nonce() as Promise<bigint>, (n) => n > nonce);
+  return r;
+}

@@ -1,6 +1,6 @@
 import { BrowserProvider, Interface, ZeroAddress, formatUnits, id as topicId, zeroPadValue } from "ethers";
 import type { Log, Provider } from "ethers";
-import { ARTIFACTS, pickProvider, ro, short } from "./chain";
+import { ARTIFACTS, peekProvider, ro, short } from "./chain";
 import type { WalletInfo } from "./chain";
 import { CHAIN } from "./config";
 
@@ -13,9 +13,9 @@ export interface Entry {
 }
 export interface LedgerData { entries: Entry[]; from: number; reached: number; latest: number; source: string }
 
-async function logProvider(): Promise<Provider> {
+export async function logProvider(): Promise<Provider> {
   try {
-    const eth = await pickProvider();
+        const eth = peekProvider();
     if (eth) {
       const p = new BrowserProvider(eth);
       const net = await p.getNetwork();
@@ -25,7 +25,7 @@ async function logProvider(): Promise<Provider> {
   return ro;
 }
 
-async function scan(
+export async function scan(
   p: Provider,
   filter: { address: string; topics?: (string | null)[] },
   from: number,
@@ -35,7 +35,7 @@ async function scan(
   let hi = to;
   let win = Math.min(to - from + 1, 200_000);
   let ok = 0, fails = 0;
-  while (hi >= from && ok < 40) {
+  while (hi >= from && ok < 300) {
     const lo = Math.max(from, hi - win + 1);
     try {
       out.push(...(await p.getLogs({ ...filter, fromBlock: lo, toBlock: hi })));
@@ -106,9 +106,20 @@ export async function loadLedger(wallet: string, info: WalletInfo, deployBlock: 
       case "KeyRotated":
         add(l, { cat: "owner", tone: "pq", title: "Post-quantum key rotated", detail: `${short(a.newBlob)} is now the active key · two signatures` });
         break;
-      case "TransactionExecuted":
-        add(l, { cat: "owner", tone: "pq", title: "Owner transaction executed", detail: `to ${short(a.to)} · two signatures` });
+            case "TransactionExecuted": {
+        const data = String(a.data);
+        if (String(a.to).toLowerCase() === info.token.toLowerCase() && data.startsWith("0xa9059cbb")) {
+          const t = tIface.decodeFunctionData("transfer", data);
+          add(l, { cat: "owner", tone: "pq", title: "Vault withdrawal",
+            detail: `${num(t[1], d)} ${sym} sent to ${short(t[0])} · two signatures` });
+        } else if (data === "0x") {
+          add(l, { cat: "owner", tone: "pq", title: "Native coin sent out",
+            detail: `${num(a.value, 18)} ${CHAIN.currency} to ${short(a.to)} · two signatures` });
+        } else {
+          add(l, { cat: "owner", tone: "pq", title: "Owner transaction executed", detail: `to ${short(a.to)} · two signatures` });
+        }
         break;
+      }
     }
   }
 
