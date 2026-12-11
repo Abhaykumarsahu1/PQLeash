@@ -5,7 +5,7 @@
 PQLeash is a smart wallet on QDay’s Aevum Testnet. An agent pays invoices in tUSD8, only to merchants you allow and only within limits enforced on-chain. Anything else needs your approval with two signatures: ECDSA and post-quantum ML-DSA-44. You can cut the agent off in one transaction.
 
 - **Live demo:** https://pq-leash.vercel.app/
-- **Demo video:** VIDEO_URL
+- **Demo video:** https://youtu.be/l6gUp137L7A
 - **Network:** Aevum Testnet (chain 44005)
 
 > Testnet research project. The contracts are not audited. So Do not use it with real funds for now.

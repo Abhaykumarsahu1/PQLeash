@@ -7,11 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "dev:all": "concurrently -k -n helper,ui -c yellow,cyan \"npm:helper\" \"npm:dev\"",
     "start": "npm run dev"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
