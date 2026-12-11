@@ -10,10 +10,10 @@ import {MockERC20} from "../src/MockERC20.sol";
 
 contract Deploy is Script {
     function run() external returns (AgentWallet wallet, InvoiceRegistry reg, address token) {
-        address owner    = vm.envAddress("OWNER");
+        address owner = vm.envAddress("OWNER");
         address verifier = vm.envAddress("VERIFIER");
-        address pkBlob   = vm.envAddress("PK_BLOB");
-        token            = vm.envOr("TOKEN", address(0));
+        address pkBlob = vm.envAddress("PK_BLOB");
+        token = vm.envOr("TOKEN", address(0));
 
         vm.startBroadcast();
         if (token == address(0)) token = address(new MockERC20());

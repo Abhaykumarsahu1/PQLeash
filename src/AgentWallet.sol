@@ -36,7 +36,7 @@ contract AgentWallet is SmartWallet {
     bytes32 public constant PAY_TYPEHASH =
         keccak256("PayInvoice(uint256 id,address payee,address token,uint256 amount)");
 
-            event AgentSet(address indexed agent, uint64 expiry, uint128 perPaymentCap, uint128 dailyCap);
+    event AgentSet(address indexed agent, uint64 expiry, uint128 perPaymentCap, uint128 dailyCap);
     event AgentRevoked(address indexed agent);
     event PayeeAllowed(address indexed payee);
     event PayeeDisallowed(address indexed payee);
@@ -57,30 +57,29 @@ contract AgentWallet is SmartWallet {
         _;
     }
 
-    constructor(
-        address _ecdsaSigner,
-        address _mldsaVerifier,
-        address _pkBlob,
-        IERC20 _token,
-        InvoiceRegistry _registry
-    ) SmartWallet(_ecdsaSigner, _mldsaVerifier, _pkBlob) {
+    constructor(address _ecdsaSigner, address _mldsaVerifier, address _pkBlob, IERC20 _token, InvoiceRegistry _registry)
+        SmartWallet(_ecdsaSigner, _mldsaVerifier, _pkBlob)
+    {
         token = _token;
         registry = _registry;
     }
 
-        function setAgent(
-        address agent,
-        SessionConfig calldata cfg,
-        bytes calldata sigEcdsa,
-        bytes calldata sigMldsa
-    ) external {
+    function setAgent(address agent, SessionConfig calldata cfg, bytes calldata sigEcdsa, bytes calldata sigMldsa)
+        external
+    {
         if (cfg.expiry <= block.timestamp || cfg.perPaymentCap == 0 || cfg.perPaymentCap > cfg.dailyCap) {
             revert BadSessionConfig();
         }
         bytes32 digest = keccak256(
             abi.encode(
-                block.chainid, address(this), nonce, SET_AGENT_TYPEHASH,
-                agent, cfg.expiry, cfg.perPaymentCap, cfg.dailyCap
+                block.chainid,
+                address(this),
+                nonce,
+                SET_AGENT_TYPEHASH,
+                agent,
+                cfg.expiry,
+                cfg.perPaymentCap,
+                cfg.dailyCap
             )
         );
         _verifyBoth(digest, sigEcdsa, sigMldsa);
@@ -98,16 +97,14 @@ contract AgentWallet is SmartWallet {
     }
 
     function allowPayee(address payee, bytes calldata sigEcdsa, bytes calldata sigMldsa) external {
-        bytes32 digest = keccak256(
-            abi.encode(block.chainid, address(this), nonce, ALLOW_PAYEE_TYPEHASH, payee)
-        );
+        bytes32 digest = keccak256(abi.encode(block.chainid, address(this), nonce, ALLOW_PAYEE_TYPEHASH, payee));
         _verifyBoth(digest, sigEcdsa, sigMldsa);
         nonce++;
         payeeAllowed[payee] = true;
         emit PayeeAllowed(payee);
     }
 
-        function revokeAgent(address agent) external onlyOwner {
+    function revokeAgent(address agent) external onlyOwner {
         delete sessions[agent];
         emit AgentRevoked(agent);
     }
@@ -117,7 +114,7 @@ contract AgentWallet is SmartWallet {
         emit PayeeDisallowed(payee);
     }
 
-        function payInvoice(uint256 id) external {
+    function payInvoice(uint256 id) external {
         Session storage s = sessions[msg.sender];
         if (!s.active) revert NotAgent();
         if (block.timestamp > s.expiry) revert SessionExpired();
@@ -139,15 +136,12 @@ contract AgentWallet is SmartWallet {
         emit AgentPaid(id, msg.sender, inv.payee, inv.amount);
     }
 
-        function approveAndPay(uint256 id, bytes calldata sigEcdsa, bytes calldata sigMldsa) external {
+    function approveAndPay(uint256 id, bytes calldata sigEcdsa, bytes calldata sigMldsa) external {
         InvoiceRegistry.Invoice memory inv = registry.getInvoice(id);
         if (address(inv.token) != address(token)) revert WrongToken();
 
         bytes32 digest = keccak256(
-            abi.encode(
-                block.chainid, address(this), nonce, PAY_TYPEHASH,
-                id, inv.payee, address(inv.token), inv.amount
-            )
+            abi.encode(block.chainid, address(this), nonce, PAY_TYPEHASH, id, inv.payee, address(inv.token), inv.amount)
         );
         _verifyBoth(digest, sigEcdsa, sigMldsa);
         nonce++;

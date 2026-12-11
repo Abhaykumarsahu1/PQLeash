@@ -7,11 +7,21 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 contract InvoiceRegistry {
     using SafeERC20 for IERC20;
 
-    enum Status { None, Open, Paid, Cancelled }
+    enum Status {
+        None,
+        Open,
+        Paid,
+        Cancelled
+    }
 
-        event InvoiceCreated(
-        uint256 indexed id, address indexed merchant, address indexed payee,
-        address token, uint256 amount, uint64 expiry, bytes32 ref
+    event InvoiceCreated(
+        uint256 indexed id,
+        address indexed merchant,
+        address indexed payee,
+        address token,
+        uint256 amount,
+        uint64 expiry,
+        bytes32 ref
     );
     event InvoicePaid(uint256 indexed id, address indexed payer, uint256 amount);
     event InvoiceCancelled(uint256 indexed id);
@@ -36,9 +46,10 @@ contract InvoiceRegistry {
     uint256 public nextId = 1;
     mapping(uint256 => Invoice) public invoices;
 
-        function createInvoice(
-        address payee, IERC20 token, uint256 amount, uint64 expiry, bytes32 ref
-    ) external returns (uint256 id) {
+    function createInvoice(address payee, IERC20 token, uint256 amount, uint64 expiry, bytes32 ref)
+        external
+        returns (uint256 id)
+    {
         if (amount == 0) revert ZeroAmount();
         if (expiry <= block.timestamp) revert BadExpiry();
 
@@ -60,7 +71,7 @@ contract InvoiceRegistry {
         return invoices[id];
     }
 
-        function pay(uint256 id) external {
+    function pay(uint256 id) external {
         Invoice storage inv = invoices[id];
         if (inv.status != Status.Open) revert NotOpen();
         if (block.timestamp > inv.expiry) revert Expired();

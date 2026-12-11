@@ -37,13 +37,16 @@ contract SmartWallet {
     }
 
     function executeTransaction(
-        address to, uint256 value, bytes calldata data,
-        bytes calldata sigEcdsa, bytes calldata sigMldsa
+        address to,
+        uint256 value,
+        bytes calldata data,
+        bytes calldata sigEcdsa,
+        bytes calldata sigMldsa
     ) external {
         bytes32 digest = keccak256(abi.encode(block.chainid, address(this), nonce, to, value, data));
         _verifyBoth(digest, sigEcdsa, sigMldsa);
         nonce++; // effects before interaction
-        (bool ok, ) = to.call{value: value}(data);
+        (bool ok,) = to.call{value: value}(data);
         if (!ok) revert CallFailed();
         emit TransactionExecuted(to, value, data);
     }
@@ -62,7 +65,7 @@ contract SmartWallet {
     }
 
     function _verifyBoth(bytes32 digest, bytes calldata sigEcdsa, bytes calldata sigMldsa) internal view {
-        (address signer, ECDSA.RecoverError err, ) = digest.toEthSignedMessageHash().tryRecover(sigEcdsa);
+        (address signer, ECDSA.RecoverError err,) = digest.toEthSignedMessageHash().tryRecover(sigEcdsa);
         if (err != ECDSA.RecoverError.NoError || signer != ecdsaSigner) revert InvalidECDSASignature();
 
         address blob = pkBlob;

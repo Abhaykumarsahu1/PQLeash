@@ -6,5 +6,7 @@ pragma solidity ^0.8.24;
 /// Signatures must be made with an EMPTY FIPS 204 context.
 interface IMLDSAVerifier {
     function verify(address pkBlob, bytes calldata message, bytes calldata signature)
-        external view returns (bool accepted);
+        external
+        view
+        returns (bool accepted);
 }

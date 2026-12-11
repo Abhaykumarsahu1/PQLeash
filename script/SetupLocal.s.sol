@@ -25,9 +25,18 @@ contract SetupLocal is Script {
 
         MockERC20(address(w.token())).mint(address(w), 1000e6);
 
-        bytes32 d1 = keccak256(abi.encode(
-            block.chainid, address(w), w.nonce(), w.SET_AGENT_TYPEHASH(), agent, expiry, uint128(50e6), uint128(100e6)
-        ));
+        bytes32 d1 = keccak256(
+            abi.encode(
+                block.chainid,
+                address(w),
+                w.nonce(),
+                w.SET_AGENT_TYPEHASH(),
+                agent,
+                expiry,
+                uint128(50e6),
+                uint128(100e6)
+            )
+        );
         (bytes memory e1, bytes memory m1) = _sign(ownerPk, d1);
         w.setAgent(agent, AgentWallet.SessionConfig(expiry, 50e6, 100e6), e1, m1);
 

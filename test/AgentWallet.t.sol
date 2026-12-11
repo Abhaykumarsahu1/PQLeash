@@ -21,11 +21,11 @@ contract AgentWalletTest is Test {
 
     uint256 constant OWNER_PK = 0xA11CE;
     address owner;
-    address agent    = address(0xA9E17);
+    address agent = address(0xA9E17);
     address merchant = address(0xC10D);
-    address payee    = address(0xBEEF);
+    address payee = address(0xBEEF);
     address stranger = address(0x57A4);
-    address blob     = address(0xB10B01);
+    address blob = address(0xB10B01);
     bytes32 constant REF = keccak256("order");
 
     MockERC20 token;
@@ -44,7 +44,7 @@ contract AgentWalletTest is Test {
         _allow(payee);
     }
 
-        function _blob(uint8 fill) internal pure returns (bytes memory b) {
+    function _blob(uint8 fill) internal pure returns (bytes memory b) {
         b = new bytes(20_545);
         for (uint256 i = 1; i < b.length; i += 997) b[i] = bytes1(fill);
     }
@@ -56,9 +56,9 @@ contract AgentWalletTest is Test {
     }
 
     function _grant(address a, uint128 perCap, uint128 dailyCap, uint64 expiry) internal {
-        bytes32 digest = keccak256(abi.encode(
-            block.chainid, address(w), w.nonce(), w.SET_AGENT_TYPEHASH(), a, expiry, perCap, dailyCap
-        ));
+        bytes32 digest = keccak256(
+            abi.encode(block.chainid, address(w), w.nonce(), w.SET_AGENT_TYPEHASH(), a, expiry, perCap, dailyCap)
+        );
         (bytes memory e, bytes memory m) = _sign(digest);
         w.setAgent(a, AgentWallet.SessionConfig(expiry, perCap, dailyCap), e, m);
     }
@@ -75,9 +75,10 @@ contract AgentWalletTest is Test {
     }
 
     function _approvalDigest(uint256 id, address to, uint256 amount) internal view returns (bytes32) {
-        return keccak256(abi.encode(
-            block.chainid, address(w), w.nonce(), w.PAY_TYPEHASH(), id, to, address(token), amount
-        ));
+        return
+            keccak256(
+                abi.encode(block.chainid, address(w), w.nonce(), w.PAY_TYPEHASH(), id, to, address(token), amount)
+            );
     }
 
     function _pay(uint256 id) internal {
@@ -85,7 +86,7 @@ contract AgentWalletTest is Test {
         w.payInvoice(id);
     }
 
-        function test_agent_pays_small_invoice() public {
+    function test_agent_pays_small_invoice() public {
         uint256 id = _invoice(payee, 12e6);
         _pay(id);
         assertEq(token.balanceOf(payee), 12e6);
@@ -143,7 +144,7 @@ contract AgentWalletTest is Test {
         assertLe(token.balanceOf(payee), 100e6);
     }
 
-        function test_unlisted_payee_reverts() public {
+    function test_unlisted_payee_reverts() public {
         uint256 id = _invoice(address(0xE711), 5e6);
         vm.expectRevert(AgentWallet.PayeeNotAllowed.selector);
         _pay(id);
@@ -189,7 +190,7 @@ contract AgentWalletTest is Test {
         w.executeTransaction(stranger, 1, "", "", "");
     }
 
-        function test_revoked_agent_cannot_pay() public {
+    function test_revoked_agent_cannot_pay() public {
         vm.prank(owner);
         w.revokeAgent(agent);
         uint256 id = _invoice(payee, 5e6);
@@ -217,7 +218,7 @@ contract AgentWalletTest is Test {
         w.disallowPayee(payee);
     }
 
-        function test_large_payment_with_hybrid_approval() public {
+    function test_large_payment_with_hybrid_approval() public {
         uint256 id = _invoice(payee, 300e6);
         bytes32 d = _approvalDigest(id, payee, 300e6);
         (bytes memory e, bytes memory m) = _sign(d);
@@ -226,7 +227,7 @@ contract AgentWalletTest is Test {
 
         assertEq(token.balanceOf(payee), 300e6);
         assertEq(w.nonce(), 3);
-        (, , , , , uint128 spent) = w.sessions(agent);
+        (,,,,, uint128 spent) = w.sessions(agent);
         assertEq(spent, 0);
     }
 
@@ -251,7 +252,7 @@ contract AgentWalletTest is Test {
     function test_approval_with_bad_mldsa_reverts() public {
         uint256 id = _invoice(payee, 300e6);
         bytes32 d = _approvalDigest(id, payee, 300e6);
-        (bytes memory e, ) = _sign(d);
+        (bytes memory e,) = _sign(d);
         vm.expectRevert(SmartWallet.InvalidMLDSASignature.selector);
         w.approveAndPay(id, e, abi.encodePacked(bytes32(uint256(1))));
     }
@@ -265,7 +266,7 @@ contract AgentWalletTest is Test {
         w.approveAndPay(id, abi.encodePacked(r, s, v), m);
     }
 
-        function test_attacker_cannot_self_grant() public {
+    function test_attacker_cannot_self_grant() public {
         AgentWallet.SessionConfig memory cfg =
             AgentWallet.SessionConfig(uint64(block.timestamp + 1 days), 1000e6, 1000e6);
         vm.expectRevert(SmartWallet.InvalidECDSASignature.selector);
@@ -274,15 +275,13 @@ contract AgentWalletTest is Test {
     }
 
     function test_setAgent_rejects_cap_above_daily() public {
-        AgentWallet.SessionConfig memory cfg =
-            AgentWallet.SessionConfig(uint64(block.timestamp + 1 days), 100e6, 50e6);
+        AgentWallet.SessionConfig memory cfg = AgentWallet.SessionConfig(uint64(block.timestamp + 1 days), 100e6, 50e6);
         vm.expectRevert(AgentWallet.BadSessionConfig.selector);
         w.setAgent(agent, cfg, "", "");
     }
 
     function test_setAgent_rejects_past_expiry() public {
-        AgentWallet.SessionConfig memory cfg =
-            AgentWallet.SessionConfig(uint64(block.timestamp), 10e6, 50e6);
+        AgentWallet.SessionConfig memory cfg = AgentWallet.SessionConfig(uint64(block.timestamp), 10e6, 50e6);
         vm.expectRevert(AgentWallet.BadSessionConfig.selector);
         w.setAgent(agent, cfg, "", "");
     }
@@ -296,7 +295,7 @@ contract AgentWalletTest is Test {
         w.allowPayee(evil, e, m);
     }
 
-        function test_owner_withdraws_tokens_with_two_signatures() public {
+    function test_owner_withdraws_tokens_with_two_signatures() public {
         bytes memory data = abi.encodeCall(IERC20.transfer, (stranger, 10e6));
         bytes32 d = keccak256(abi.encode(block.chainid, address(w), w.nonce(), address(token), uint256(0), data));
         (bytes memory e, bytes memory m) = _sign(d);

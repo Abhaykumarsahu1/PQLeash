@@ -11,8 +11,8 @@ contract InvoiceRegistryTest is Test {
     MockERC20 token;
 
     address merchant = address(0xC10D);
-    address payee    = address(0xBEEF);
-    address payer    = address(0xABA7);
+    address payee = address(0xBEEF);
+    address payer = address(0xABA7);
 
     uint256 constant AMOUNT = 12e6;
     bytes32 constant REF = keccak256("order-1");
@@ -22,7 +22,7 @@ contract InvoiceRegistryTest is Test {
         token = new MockERC20();
     }
 
-        function _create() internal returns (uint256 id) {
+    function _create() internal returns (uint256 id) {
         vm.prank(merchant);
         id = reg.createInvoice(payee, IERC20(address(token)), AMOUNT, uint64(block.timestamp + 1 days), REF);
     }
@@ -33,7 +33,7 @@ contract InvoiceRegistryTest is Test {
         token.approve(address(reg), amount);
     }
 
-        function test_create_stores_fields() public {
+    function test_create_stores_fields() public {
         uint256 id = _create();
         assertEq(id, 1);
         InvoiceRegistry.Invoice memory inv = reg.getInvoice(id);
@@ -65,7 +65,7 @@ contract InvoiceRegistryTest is Test {
         reg.createInvoice(payee, IERC20(address(token)), AMOUNT, uint64(block.timestamp), REF);
     }
 
-        function test_pay_ok() public {
+    function test_pay_ok() public {
         uint256 id = _create();
         _fundAndApprove(AMOUNT);
         vm.prank(payer);
@@ -110,7 +110,7 @@ contract InvoiceRegistryTest is Test {
         reg.pay(id);
     }
 
-        function test_cancel_then_pay_reverts() public {
+    function test_cancel_then_pay_reverts() public {
         uint256 id = _create();
         vm.prank(merchant);
         reg.cancel(id);
