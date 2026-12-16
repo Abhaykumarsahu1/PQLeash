@@ -17,6 +17,7 @@
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.7.1",
     "@scure/bip39": "^2.4.0",
+    "@vercel/analytics": "^2.0.1",
     "ethers": "^6.17.0"
   }
 }
